@@ -255,8 +255,8 @@ localparam CONF_STR = {
 	"O13,Replay Slot,1,2,3,4,5,6,7,8;",
 	"T9,Play Replay;",
 	"-;",
-	"J1,O,X,Pause;",
-	"jn,B,Y,Start;",
+	"J1,O,X,Pause,Mouse Click;",
+	"jn,B,Y,Start,R;",
 	"-;",
 	"V,v",`BUILD_DATE
 };
@@ -315,24 +315,9 @@ wire [10:0] ps2_key;
 wire [24:0] ps2_mouse;
 wire [15:0] ps2_mouse_ext;
 
-reg  [7:0]  mouse_x = 8'd64;   // start centred, like a fresh pointer
-reg  [7:0]  mouse_y = 8'd64;
-reg  [7:0]  mouse_wheel = 8'd0;
-reg         ps2_mouse_tog = 1'b0;
-
-// MiSTer packs a PS/2 packet as: [24] toggles per packet, [23:16] dy,
-// [15:8] dx, [7:0] flags -- bit0 left, bit1 right, bit2 middle, bit4/5 the
-// sign bits for dx/dy.
-wire signed [8:0] mouse_dx = {ps2_mouse[4], ps2_mouse[15:8]};
-wire signed [8:0] mouse_dy = {ps2_mouse[5], ps2_mouse[23:16]};
-
-wire signed [9:0] mouse_x_next = $signed({2'b00, mouse_x}) + mouse_dx;
-// PS/2 y grows UPWARD, screen y grows downward, so it subtracts.
-wire signed [9:0] mouse_y_next = $signed({2'b00, mouse_y}) - mouse_dy;
-
-// The accumulator itself lives below, with the other clk_sys logic --
-// clk_sys is not declared until further down this file.
-
+// Right stick: moves the same pointer (rtl/mouse_pointer.sv). The left stick is
+// for movement on every core and never moves the pointer.
+wire [15:0] joystick_r_analog_0;
 
 // Replay slot UI signals. ONE slot value is shared with the ARM's in-game
 // pause-menu picker, so moving it in either place moves the other; see
@@ -409,6 +394,7 @@ hps_io #(.CONF_STR(CONF_STR), .VDNUM(2)) hps_io
 	.joystick_2(joystick_2),
 	.joystick_3(joystick_3),
 	.joystick_l_analog_0(joystick_l_analog_0),
+	.joystick_r_analog_0(joystick_r_analog_0),
 	.ioctl_download(ioctl_download),
 	.ioctl_wr(ioctl_wr),
 	.ioctl_addr(ioctl_addr),
@@ -468,24 +454,25 @@ replay_slot_ui replay_slot_ui_inst
 ////////////////////   CLOCKS   ///////////////////
 wire locked, clk_sys;
 
-// -- Mouse accumulator (declarations are up with the other input wires) --
-always @(posedge clk_sys) begin
-	ps2_mouse_tog <= ps2_mouse[24];
-	if (ps2_mouse_tog != ps2_mouse[24]) begin
-		mouse_x <= (mouse_x_next < 0)   ? 8'd0
-		         : (mouse_x_next > 127) ? 8'd127
-		         : mouse_x_next[7:0];
-		mouse_y <= (mouse_y_next < 0)   ? 8'd0
-		         : (mouse_y_next > 127) ? 8'd127
-		         : mouse_y_next[7:0];
-		// Wheel is a delta, not a position: the ARM consumes it per frame, so
-		// accumulate between reads rather than overwrite and lose ticks.
-		mouse_wheel <= mouse_wheel + ps2_mouse_ext[7:0];
-	end
-end
+// -- Mouse pointer (its inputs are declared up with the other input wires) --
+wire  [7:0] mouse_x, mouse_y, mouse_wheel;
+wire  [2:0] mouse_buttons;
+mouse_pointer #(.MAX(127)) mouse_pointer
+(
+	.clk           (clk_sys),
+	.ps2_mouse     (ps2_mouse),
+	.ps2_mouse_ext (ps2_mouse_ext),
+	.stick         (joystick_r_analog_0),
+	.click         (joystick_0[7]),
+	.x             (mouse_x),
+	.y             (mouse_y),
+	.buttons       (mouse_buttons),
+	.wheel         (mouse_wheel)
+);
 
-// Packed exactly as the reader's memory-map comment describes.
-wire [31:0] mouse_word = {mouse_wheel, 5'd0, ps2_mouse[2:0], mouse_y, mouse_x};
+// Packed exactly as the reader's memory-map comment describes. The wheel is a
+// running count: the ARM takes the difference per frame.
+wire [31:0] mouse_word = {mouse_wheel, 5'd0, mouse_buttons, mouse_y, mouse_x};
 
 // Config the ARM needs to see. Its own qword rather than spare bits in an
 // unrelated one: borrowing space in the mouse or joystick word saves a

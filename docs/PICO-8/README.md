@@ -87,7 +87,7 @@ Extract the release zip to the root of your MiSTer SD card (`/media/fat/`):
 | Gameplay Recordings / TAS | ✅ `.inp` recordings — 8 slots per cart, reachable from the pause menu **or** the MiSTer OSD ("Replay Slot" + "Play Replay"), plus "Load Replay" for a file someone sent you; deterministic, hands-free, press any button to take over (see [Recording & Replay](#recording--replay)) |
 | Gamepad | ✅ |
 | Keyboard | ✅ (cart browser; blocked when gamepad connected) |
-| Mouse | ❌ no (PICO-8 spec exists but zepto8 hasn't wired `stat(32,33,34)`) |
+| Mouse | ✅ USB mouse, or the pad's right stick with the right bumper as the button (for carts that use the mouse) |
 | Screen Positioning (CRT) H ±3 / V ±3 | ✅ |
 | Online Network Play | ❌ |
 | Multiplayer | ✅ up to **4 players** (FPGA `hps_io` `joystick_0..3` slots; cart determines actual usage) |
@@ -106,10 +106,12 @@ Extract the release zip to the root of your MiSTer SD card (`/media/fat/`):
 | D-pad / Left stick | Movement (4-way) | analog stick has ARM-side dead zone for drift |
 | **A** button     | O (confirm / primary action) | |
 | **X** button     | X (cancel / secondary action) | |
+| Right stick      | Moves the mouse pointer | in carts that use the mouse |
+| **Right bumper** | Mouse click | same as the left mouse button |
 | **Menu / Start** | Pause / system menu | opens PICO-8's built-in pause menu |
 | **Xbox Guide (center)** | MiSTer OSD | core's OSD overlay (Load Cart, Save State, etc.) — framework-level, not per-core |
 
-CONF_STR: `J1,O,X,Pause;` / `jn,B,Y,Start;`. MiSTer's `jn` extension uses SNES naming (`jn A`=Xbox B, `jn B`=Xbox A, `jn X`=Xbox Y, `jn Y`=Xbox X), so the defaults above pair `jn B` (Xbox A) → PICO-8 O and `jn Y` (Xbox X) → PICO-8 X.
+CONF_STR: `J1,O,X,Pause,Mouse Click;` / `jn,B,Y,Start,R;`. MiSTer's `jn` extension uses SNES naming (`jn A`=Xbox B, `jn B`=Xbox A, `jn X`=Xbox Y, `jn Y`=Xbox X), so the defaults above pair `jn B` (Xbox A) → PICO-8 O and `jn Y` (Xbox X) → PICO-8 X.
 
 ## Save States
 
