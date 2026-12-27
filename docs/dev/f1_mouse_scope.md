@@ -1,7 +1,9 @@
 # F1 — PICO-8 mouse (`stat(32,33,34)`) — SCOPE (2026-08-15)
 
-Status: **scoped, not built.** No code written. This document exists because the backlog
-row said *"open, unscoped"*, and scoping it changed the size of the job.
+Status: **BUILT.** A USB mouse has worked since RBF `20260825`. RBF `20261226` adds the pad:
+the right stick moves the pointer and the right bumper clicks (`fpga/rtl/mouse_pointer.sv`).
+What follows is the scope as written before the work, kept for its reasoning. This document
+exists because the backlog row said *"open, unscoped"*, and scoping it changed the size of the job.
 
 ---
 
